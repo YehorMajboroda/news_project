@@ -1,23 +1,23 @@
 const mongoose = require('mongoose');
+const bcrypt = require('bcryptjs');
 
 const userSchema = new mongoose.Schema({
     name: {
         type: String,
-        required: [true, "Ім'я є обов'язковим"],
+        required: true,
         trim: true
     },
     email: {
         type: String,
-        required: [true, 'Email є обов\'язковим'],
+        required: true,
         unique: true,
         lowercase: true,
-        trim: true,
-        match: [/^\S+@\S+\.\S+$/, 'Некоректний формат email']
+        trim: true
     },
     password: {
         type: String,
-        required: [true, 'Пароль є обов\'язковим'],
-        minlength: [8, 'Пароль повинен містити щонайменше 8 символів'],
+        required: true,
+        minlength: 8,
         select: false
     },
     role: {
@@ -29,6 +29,12 @@ const userSchema = new mongoose.Schema({
         type: Date,
         default: Date.now
     }
+});
+
+userSchema.pre('save', async function() {
+    if (!this.isModified('password')) return;
+
+    this.password = await bcrypt.hash(this.password, 10);
 });
 
 module.exports = mongoose.model('User', userSchema);

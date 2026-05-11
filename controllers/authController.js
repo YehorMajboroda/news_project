@@ -1,64 +1,8 @@
-const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
-const User = require('../models/User');
+const catchAsync = require('../utils/catchAsync');
+const authService = require('../services/authService');
 
-
-exports.register = async (req, res, next) => {   
-    try {
-        const { name, email, password, confirmPassword } = req.body;
-
-        if (!name || !email || !password || !confirmPassword) {
-            return res.status(400).json({
-                success: false,
-                message: 'Усі поля є обов\'язковими',
-                data: null
-            });
-        }
-
-        if (password !== confirmPassword) {
-            return res.status(400).json({
-                success: false,
-                message: 'Паролі не збігаються',
-                data: null
-            });
-        }
-
-        const existingUser = await User.findOne({ email });
-
-        if (existingUser) {
-            return res.status(409).json({
-                success: false,
-                message: 'Користувач з таким email вже існує',
-                data: null
-            });
-        }
-
-        const hashedPassword = await bcrypt.hash(password, 10);
-
-        const user = await User.create({
-            name,
-            email,
-            password: hashedPassword
-        });
-
-        res.status(201).json({
-            success: true,
-            message: 'Реєстрація успішна',
-            data: {
-                id: user._id,
-                name: user.name,
-                email: user.email,
-                role: user.role,
-                createdAt: user.createdAt
-            }
-        });
-
-    } catch (err) {
-        next(err);   
-    }
-};
-
-// JWT
+// 🔐 JWT
 const generateToken = (id, role) => {
     return jwt.sign(
         { id, role },
@@ -67,65 +11,49 @@ const generateToken = (id, role) => {
     );
 };
 
+// REGISTER
+exports.register = catchAsync(async (req, res, next) => {
+
+    const user = await authService.registerUser(req.body);
+
+    const token = generateToken(user._id, user.role);
+
+    res.status(201).json({
+        success: true,
+        token,
+        data: {
+            id: user._id,
+            name: user.name,
+            email: user.email,
+            role: user.role
+        }
+    });
+});
+
 // LOGIN
-exports.login = async (req, res, next) => {
-    try {
-        const { email, password } = req.body;
+exports.login = catchAsync(async (req, res, next) => {
 
-        if (!email || !password) {
-            return res.status(400).json({
-                success: false,
-                message: 'Введіть email та пароль'
-            });
+    const user = await authService.loginUser(req.body);
+
+    const token = generateToken(user._id, user.role);
+
+    res.status(200).json({
+        success: true,
+        token,
+        data: {
+            id: user._id,
+            name: user.name,
+            email: user.email,
+            role: user.role
         }
+    });
+});
 
-        const user = await User.findOne({ email }).select('+password');
+// ME
+exports.getMe = catchAsync(async (req, res, next) => {
 
-        if (!user) {
-            return res.status(401).json({
-                success: false,
-                message: 'Невірний email або пароль'
-            });
-        }
-
-        const isMatch = await bcrypt.compare(password, user.password);
-
-        if (!isMatch) {
-            return res.status(401).json({
-                success: false,
-                message: 'Невірний email або пароль'
-            });
-        }
-
-        const token = generateToken(user._id, user.role);
-
-        res.status(200).json({
-            success: true,
-            token,
-            data: {
-                id: user._id,
-                name: user.name,
-                email: user.email,
-                role: user.role
-            }
-        });
-
-    } catch (err) {
-        next(err);   
-    }
-};
-
-
-exports.getMe = async (req, res, next) => {  
-    try {
-        const user = await User.findById(req.user.id);
-
-        res.status(200).json({
-            success: true,
-            data: user
-        });
-
-    } catch (err) {
-        next(err);   
-    }
-};
+    res.status(200).json({
+        success: true,
+        data: req.user
+    });
+});
