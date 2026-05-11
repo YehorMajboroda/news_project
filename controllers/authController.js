@@ -3,7 +3,7 @@ const jwt = require('jsonwebtoken');
 const User = require('../models/User');
 
 
-exports.register = async (req, res) => {
+exports.register = async (req, res, next) => {   
     try {
         const { name, email, password, confirmPassword } = req.body;
 
@@ -54,14 +54,11 @@ exports.register = async (req, res) => {
         });
 
     } catch (err) {
-        res.status(500).json({
-            success: false,
-            message: err.message,
-            data: null
-        });
+        next(err);   
     }
 };
 
+// JWT
 const generateToken = (id, role) => {
     return jwt.sign(
         { id, role },
@@ -70,8 +67,8 @@ const generateToken = (id, role) => {
     );
 };
 
-
-exports.login = async (req, res) => {
+// LOGIN
+exports.login = async (req, res, next) => {
     try {
         const { email, password } = req.body;
 
@@ -114,15 +111,12 @@ exports.login = async (req, res) => {
         });
 
     } catch (err) {
-        res.status(500).json({
-            success: false,
-            message: err.message
-        });
+        next(err);   
     }
 };
 
 
-exports.getMe = async (req, res) => {
+exports.getMe = async (req, res, next) => {  
     try {
         const user = await User.findById(req.user.id);
 
@@ -132,9 +126,6 @@ exports.getMe = async (req, res) => {
         });
 
     } catch (err) {
-        res.status(500).json({
-            success: false,
-            message: err.message
-        });
+        next(err);   
     }
 };

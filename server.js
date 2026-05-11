@@ -2,22 +2,34 @@ require('dotenv').config();
 
 const express = require('express');
 const mongoose = require('mongoose');
+
 const authRoutes = require('./routes/authRoutes');
+const newsRoutes = require('./routes/newsRoutes');
+
+const AppError = require('./utils/AppError');
 
 const app = express();
 
 app.use(express.json());
 
+// ROUTES
 app.use('/api/auth', authRoutes);
+app.use('/api/news', newsRoutes);
 
-app.use((req, res) => {
-    res.status(404).json({
+// 404 middleware
+app.use((req, res, next) => {
+    next(new AppError('Маршрут не знайдено', 404));
+});
+
+// CENTRAL ERROR HANDLER
+app.use((err, req, res, next) => {
+    res.status(err.statusCode || 500).json({
         success: false,
-        message: 'Маршрут не знайдено',
-        data: null
+        message: err.message || 'Внутрішня помилка сервера'
     });
 });
 
+// DB + SERVER
 mongoose.connect(process.env.MONGO_URI)
     .then(() => {
         console.log('MongoDB успішно підключено');

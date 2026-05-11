@@ -20,6 +20,13 @@ const newsSchema = new mongoose.Schema({
         required: [true, 'Джерело є обов\'язковим'],
         trim: true
     },
+
+    createdBy: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: 'User',
+        required: true
+    },
+
     publishedAt: {
         type: Date,
         default: Date.now
