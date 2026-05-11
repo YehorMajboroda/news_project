@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang='uk'>
+
+<head>
+    <meta charset='UTF-8'>
+    <title>News Project</title>
+</head>
+
+<body>
+
+<h1>Новини</h1>
+
+<a href='/login.html'>Увійти</a> |
+<a href='/register.html'>Реєстрація</a> |
+<a href='/create.html'>Додати новину</a>
+
+<button id='logoutBtn'>Вийти</button>
+
+<ul id='newsList'></ul>
+
+<script>
+
+// Завантажити список новин при відкритті сторінки
+async function loadNews() {
+
+    const response = await fetch('/api/news');
+    const data = await response.json();
+
+    const list = document.getElementById('newsList');
+
+    // якщо бекенд повертає { data: [...] }
+    const news = data.data || data;
+
+    list.innerHTML = news.map(n =>
+        `<li>
+            ${n.headline} <br>
+            ${n.body} <br>
+            ${n.category} — ${n.source}
+        </li>`
+    ).join('');
+}
+
+// logout
+document.getElementById('logoutBtn')
+.addEventListener('click', () => {
+    localStorage.removeItem('token');
+    window.location.href = '/login.html';
+});
+
+loadNews();
+
+</script>
+
+</body>
+</html>

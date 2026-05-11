@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang='uk'>
+
+<head>
+    <meta charset='UTF-8'>
+    <title>Додати новину</title>
+</head>
+
+<body>
+
+<h1>Додати новину</h1>
+
+<form id='createForm'>
+
+<input type='text' id='headline' placeholder='Заголовок' required>
+<input type='text' id='category' placeholder='Категорія' required>
+<input type='text' id='source' placeholder='Джерело' required>
+
+<textarea id='body' placeholder='Текст новини' required></textarea>
+
+<button type='submit'>Додати</button>
+
+</form>
+
+<p id='message'></p>
+
+<script>
+
+document.getElementById('createForm')
+.addEventListener('submit', async (e) => {
+
+    e.preventDefault();
+
+    const token = localStorage.getItem('token');
+
+    // якщо немає токена → на логін
+    if (!token) {
+        window.location.href = '/login.html';
+        return;
+    }
+
+    const body = {
+        headline: document.getElementById('headline').value,
+        category: document.getElementById('category').value,
+        source: document.getElementById('source').value,
+        body: document.getElementById('body').value
+    };
+
+    const response = await fetch('/api/news', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${token}`
+        },
+        body: JSON.stringify(body)
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+        document.getElementById('message').textContent = data.message;
+        return;
+    }
+
+    document.getElementById('message').textContent = 'Новину додано!';
+
+    setTimeout(() => {
+        window.location.href = '/index.html';
+    }, 1000);
+
+});
+
+</script>
+
+</body>
+
+</html>
