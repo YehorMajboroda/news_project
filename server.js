@@ -2,42 +2,44 @@ require('dotenv').config();
 
 const express = require('express');
 const mongoose = require('mongoose');
+const cors = require('cors');
+const cookieParser = require('cookie-parser');
 
 const authRoutes = require('./routes/authRoutes');
 const newsRoutes = require('./routes/newsRoutes');
-
 const AppError = require('./utils/AppError');
 
 const app = express();
 
+/* CORS */
+app.use(cors({
+    origin: process.env.CLIENT_URL || 'http://localhost:5500',
+    credentials: true
+}));
+
 app.use(express.json());
-app.use(express.static('public'));
-// ROUTES
+app.use(cookieParser());
+
 app.use('/api/auth', authRoutes);
 app.use('/api/news', newsRoutes);
 
-// 404 middleware
+/* 404 */
 app.use((req, res, next) => {
     next(new AppError('Маршрут не знайдено', 404));
 });
 
-// CENTRAL ERROR HANDLER
+/* error handler */
 app.use((err, req, res, next) => {
     res.status(err.statusCode || 500).json({
         success: false,
-        message: err.message || 'Внутрішня помилка сервера'
+        message: err.message
     });
 });
 
-// DB + SERVER
 mongoose.connect(process.env.MONGO_URI)
     .then(() => {
-        console.log('MongoDB успішно підключено');
-
-        app.listen(process.env.PORT || 3000, () => {
-            console.log(`Сервер запущено на порту ${process.env.PORT || 3000}`);
+        app.listen(3000, () => {
+            console.log('Server running on 3000');
         });
     })
-    .catch((err) => {
-        console.log('Помилка підключення до бази даних:', err.message);
-    });
+    .catch(console.log);

@@ -8,69 +8,63 @@
 
 <body>
 
-<h1>Додати новину</h1>
+    <h1>Додати новину</h1>
 
-<form id='createForm'>
+    <form id='createForm'>
 
-<input type='text' id='headline' placeholder='Заголовок' required>
-<input type='text' id='category' placeholder='Категорія' required>
-<input type='text' id='source' placeholder='Джерело' required>
+        <input type='text' id='headline' placeholder='Заголовок' required>
+        <input type='text' id='category' placeholder='Категорія' required>
+        <input type='text' id='source' placeholder='Джерело' required>
 
-<textarea id='body' placeholder='Текст новини' required></textarea>
+        <textarea id='body' placeholder='Текст новини' required></textarea>
 
-<button type='submit'>Додати</button>
+        <button type='submit'>Додати</button>
 
-</form>
+    </form>
 
-<p id='message'></p>
+    <p id='message'></p>
 
-<script>
+    <script>
 
-document.getElementById('createForm')
-.addEventListener('submit', async (e) => {
+        const API_URL = 'http://localhost:3000';
 
-    e.preventDefault();
+        document.getElementById('createForm')
+            .addEventListener('submit', async (e) => {
 
-    const token = localStorage.getItem('token');
+                e.preventDefault();
 
-    // якщо немає токена → на логін
-    if (!token) {
-        window.location.href = '/login.html';
-        return;
-    }
+                const body = {
+                    headline: document.getElementById('headline').value,
+                    category: document.getElementById('category').value,
+                    source: document.getElementById('source').value,
+                    body: document.getElementById('body').value
+                };
 
-    const body = {
-        headline: document.getElementById('headline').value,
-        category: document.getElementById('category').value,
-        source: document.getElementById('source').value,
-        body: document.getElementById('body').value
-    };
+                const response = await fetch(`${API_URL}/api/news`, {
+                    method: 'POST',
+                    credentials: 'include', //  ВАЖЛИВО (cookie)
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(body)
+                });
 
-    const response = await fetch('/api/news', {
-        method: 'POST',
-        headers: {
-            'Content-Type': 'application/json',
-            'Authorization': `Bearer ${token}`
-        },
-        body: JSON.stringify(body)
-    });
+                const data = await response.json();
 
-    const data = await response.json();
+                if (!response.ok) {
+                    document.getElementById('message').textContent = data.message;
+                    return;
+                }
 
-    if (!response.ok) {
-        document.getElementById('message').textContent = data.message;
-        return;
-    }
+                document.getElementById('message').textContent = 'Новину додано!';
 
-    document.getElementById('message').textContent = 'Новину додано!';
+                setTimeout(() => {
+                    window.location.href = '/index.html';
+                }, 1000);
 
-    setTimeout(() => {
-        window.location.href = '/index.html';
-    }, 1000);
+            });
 
-});
-
-</script>
+    </script>
 
 </body>
 

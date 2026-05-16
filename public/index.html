@@ -8,48 +8,63 @@
 
 <body>
 
-<h1>Новини</h1>
+    <h1>Новини</h1>
 
-<a href='/login.html'>Увійти</a> |
-<a href='/register.html'>Реєстрація</a> |
-<a href='/create.html'>Додати новину</a>
+    <a href='./login.html'>Увійти</a> |
+    <a href='./register.html'>Реєстрація</a> |
+    <a href='./create.html'>Додати новину</a>
 
-<button id='logoutBtn'>Вийти</button>
+    <button id='logoutBtn'>Вийти</button>
 
-<ul id='newsList'></ul>
+    <ul id='newsList'></ul>
 
-<script>
+    <script>
 
-// Завантажити список новин при відкритті сторінки
-async function loadNews() {
+        const API_URL = 'http://127.0.0.1:3000';
 
-    const response = await fetch('/api/news');
-    const data = await response.json();
+        //  завантаження новин (cookie автоматично шле браузер)
+        async function loadNews() {
 
-    const list = document.getElementById('newsList');
+            const response = await fetch(`${API_URL}/api/news`, {
+                credentials: 'include'
+            });
 
-    // якщо бекенд повертає { data: [...] }
-    const news = data.data || data;
+            const data = await response.json();
 
-    list.innerHTML = news.map(n =>
-        `<li>
-            ${n.headline} <br>
-            ${n.body} <br>
-            ${n.category} — ${n.source}
+            const list = document.getElementById('newsList');
+
+            if (!response.ok) {
+                list.innerHTML = `<li>${data.message || 'Помилка'}</li>`;
+                return;
+            }
+
+            const news = data.data || data;
+
+            list.innerHTML = news.map(n =>
+                `<li>
+            <h3>${n.headline}</h3>
+            <p>${n.body}</p>
+            <small>${n.category} — ${n.source}</small>
         </li>`
-    ).join('');
-}
+            ).join('');
+        }
 
-// logout
-document.getElementById('logoutBtn')
-.addEventListener('click', () => {
-    localStorage.removeItem('token');
-    window.location.href = '/login.html';
-});
+        //  logout через API (cookie видаляється на сервері)
+        document.getElementById('logoutBtn')
+            .addEventListener('click', async () => {
 
-loadNews();
+                await fetch(`${API_URL}/api/auth/logout`, {
+                    method: 'POST',
+                    credentials: 'include'
+                });
 
-</script>
+                window.location.href = './login.html';
+            });
+
+        loadNews();
+
+    </script>
 
 </body>
+
 </html>
